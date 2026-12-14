@@ -4,6 +4,7 @@ build*/sstate-cache/
 build*/cache/
 build*/downloads
 downloads
+sstate-cache
 
 build*/bitbake.lock
 

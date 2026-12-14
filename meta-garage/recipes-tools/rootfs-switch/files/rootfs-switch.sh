@@ -23,14 +23,14 @@ ACTION="$1"
 case "$ACTION" in
     sd)
         echo "Switching to SD rootfs..."
-	mount /dev/mmcblk0p1 /boot/
+	#mount /dev/mmcblk0p1 /boot/
         cp "$ETC_DIR/cmdline_sd.txt" "$BOOT_DIR/cmdline.txt"
         echo "Done. Reboot the RPi to boot from SD."
         ;;
 
     nfs)
         echo "Switching to NFS rootfs..."
-	mount /dev/mmcblk0p1 /boot/
+	#mount /dev/mmcblk0p1 /boot/
         cp "$ETC_DIR/cmdline_nfs.txt" "$BOOT_DIR/cmdline.txt"
         echo "Done. Reboot the RPi to boot from NFS."
         ;;
