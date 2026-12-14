@@ -1,18 +1,23 @@
-SUMMARY = "Python client for the Lichess API"
-HOMEPAGE = "https://github.com/rhgrant10/berserk"
-LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://LICENSE;md5=5e0728c49429334992f78a833bff3e29"
 
-SRC_URI = "git://github.com/rhgrant10/berserk.git;protocol=https;branch=master"
-SRCREV = "621a87161c82da4b28c1e682f43f0bf518687fc9"
+SUMMARY = "Python client for the Lichess API"
+HOMEPAGE = "https://github.com/lichess-org/berserk"
+LICENSE = "GPL-3.0-or-later"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=d32239bcb673463ab874e80d47fae504"
+
+PV = "0.14.0"
+
+SRC_URI = "git://github.com/lichess-org/berserk.git;protocol=https;branch=master"
+SRCREV = "70bf482a574f5cdae6d1eb54ffaa6cd676c59c04"
 
 S = "${WORKDIR}/git"
 
-inherit setuptools3
+inherit python_hatchling
 
 RDEPENDS:${PN} += "\
     python3-requests \
-    python3-websocket-client \
+    python3-ndjson \
+    python3-dateutil \
     python3-deprecated \
+    python3-typing-extensions \
 "
 
