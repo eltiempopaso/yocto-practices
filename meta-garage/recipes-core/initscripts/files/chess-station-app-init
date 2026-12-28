@@ -21,6 +21,7 @@ case "$1" in
             export CHESSTATION_LICHESS_TOKEN="$(cat lichess.token)"
         fi
         export HOME="/var/lib/chess-station"
+        #export HOME="/data/chess-station-home"
         RUNDIR="/run/user/chess"
         install -d -o chess -g chess -m 0700 "$RUNDIR" || exit 1
         export XDG_RUNTIME_DIR="$RUNDIR"

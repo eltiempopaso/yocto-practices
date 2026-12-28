@@ -15,7 +15,7 @@ RDEPENDS:${PN} += "\
 "
 
 S = "${WORKDIR}"
-ETC_PATH = "/etc/rootfs-switch/"
+ETC_PATH = "/etc/rootfs-switch"
 
 do_install() {
     # Install scripts into /usr/bin
