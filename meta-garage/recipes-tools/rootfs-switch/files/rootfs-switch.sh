@@ -1,49 +1,118 @@
+
 #!/bin/bash
 # rootfs-switch.sh
-# Switch rootfs between SD and NFS by updating cmdline.txt
+# Configure boot mode and A/B slot through U-Boot environment.
 
 set -e
 
-ETC_DIR="/etc/rootfs-switch"
-BOOT_DIR="/boot"
-
 usage() {
-    echo "Usage: $0 <sd|nfs>"
-    echo "  sd  -> Boot from SD rootfs"
-    echo "  nfs -> Boot from NFS rootfs"
+    echo "Usage:"
+    echo "  $0              Show current boot configuration"
+    echo "  $0 sd [A|B]     Boot from SD, optionally selecting slot"
+    echo "  $0 nfs           Boot from NFS"
     exit 1
 }
 
-if [ $# -ne 1 ]; then
+error() {
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
+# Check arguments
+if [ $# -gt 2 ]; then
     usage
 fi
 
-ACTION="$1"
+if [ $# -eq 0 ]; then
+    ACTION="status"
+else
+    ACTION="$1"
+fi
 
 case "$ACTION" in
-    sd)
-        echo "Switching to SD rootfs..."
+    sd|nfs|status)
+        ;;
+    *)
+        usage
+        ;;
+esac
 
-        if ! mountpoint -q /boot; then
-            mount /dev/mmcblk0p1 /boot || echo "WARNING: Cannot mount /boot"
+if [ "$ACTION" = "nfs" ] && [ $# -ne 1 ]; then
+    usage
+fi
+
+if [ "$ACTION" = "status" ] && [ $# -ne 0 ]; then
+    usage
+fi
+
+if [ "$ACTION" = "sd" ] && [ $# -eq 2 ]; then
+    SLOT="${2^^}"
+    [[ "$SLOT" == "A" || "$SLOT" == "B" ]] || usage
+fi
+
+# Ensure SD boot partition is mounted
+if ! mountpoint -q /boot; then
+    echo "Mounting SD boot partition..."
+    mount /dev/mmcblk0p1 /boot || error "Cannot mount /boot"
+fi
+
+[ -f /boot/uboot.env ] || error "/boot/uboot.env not found"
+
+# Check U-Boot environment access
+fw_printenv >/dev/null 2>&1 || error "Cannot initialize U-Boot environment"
+
+get_env() {
+    fw_printenv -n "$1" 2>/dev/null || true
+}
+
+show_status() {
+    local mode slot
+
+    mode="$(get_env boot_mode)"
+    slot="$(get_env active_slot)"
+
+    # Defaults defined in boot.cmd
+    mode="${mode:-sd}"
+    slot="${slot:-A}"
+
+    echo "Boot configuration:"
+    echo "  Mode: $mode"
+
+    if [ "$mode" = "sd" ]; then
+        echo "  Slot: $slot"
+    elif [ "$mode" = "nfs" ]; then
+        echo "  Slot: ignored (NFS)"
+    else
+        echo "  WARNING: Unknown boot mode"
+    fi
+}
+
+case "$ACTION" in
+    status)
+        show_status
+        ;;
+
+    sd)
+        echo "Switching to SD..."
+
+        if [ $# -eq 2 ]; then
+            fw_setenv active_slot "$SLOT"
         fi
-	    
-        cp "$ETC_DIR/cmdline_sd.txt" "$BOOT_DIR/cmdline.txt"
-        echo "Done. Reboot the RPi to boot from SD."
+
+        fw_setenv boot_mode sd
+
+        echo "Done."
+        show_status
+        echo "Reboot to apply changes."
         ;;
 
     nfs)
-        echo "Switching to NFS rootfs..."
+        echo "Switching to NFS..."
 
-        if ! mountpoint -q /boot; then
-            mount /dev/mmcblk0p1 /boot || echo "WARNING: Cannot mount /boot"
-        fi
-	    
-        cp "$ETC_DIR/cmdline_nfs.txt" "$BOOT_DIR/cmdline.txt"
-        echo "Done. Reboot the RPi to boot from NFS."
-        ;;
+        fw_setenv boot_mode nfs
 
-    *)
-        usage
+        echo "Done."
+        show_status
+        echo "Reboot to apply changes."
         ;;
 esac

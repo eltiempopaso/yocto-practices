@@ -1,0 +1,49 @@
+
+# Read original bootargs from Raspberry Pi firmware
+fdt addr ${fdt_addr}
+fdt get value bootargs_base /chosen bootargs
+
+# Initialize persistent U-Boot environment if missing
+if test ! -e @@BOOT_MEDIA@@ 0:1 uboot.env; then
+    saveenv
+fi
+
+# Initialize default environment variables
+if env exists boot_mode; then
+    echo "Using boot_mode=${boot_mode}"
+else
+    setenv boot_mode sd
+fi
+
+if env exists active_slot; then
+    echo "Using active_slot=${active_slot}"
+else
+    setenv active_slot A
+fi
+
+# Select boot mode
+if test "${boot_mode}" = "nfs"; then
+
+    setenv bootargs "${bootargs_base} root=/dev/nfs rw nfsroot=192.168.0.22:/local/nfs/rpi3,nfsvers=3,tcp ip=dhcp rootwait"
+
+else
+
+    # Select A/B root filesystem
+    if test "${active_slot}" = "B"; then
+        setenv rootdev /dev/mmcblk0p3
+    else
+        setenv rootdev /dev/mmcblk0p2
+    fi
+
+    setenv bootargs "${bootargs_base} root=${rootdev} rootfstype=ext4 rootwait"
+
+fi
+
+# Update device tree bootargs
+fdt set /chosen bootargs "${bootargs}"
+
+# Load kernel
+fatload @@BOOT_MEDIA@@ 0:1 ${kernel_addr_r} @@KERNEL_IMAGETYPE@@
+
+# Boot kernel
+@@KERNEL_BOOTCMD@@ ${kernel_addr_r} - ${fdt_addr}
