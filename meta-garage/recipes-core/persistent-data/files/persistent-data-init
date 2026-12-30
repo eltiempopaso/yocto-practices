@@ -1,0 +1,59 @@
+
+#!/bin/sh
+
+### BEGIN INIT INFO
+# Provides:          persistent-data-init
+# Required-Start:    $local_fs
+# Default-Start:     S
+# Default-Stop:
+# Short-Description: Initialize persistent data directories
+### END INIT INFO
+
+set -eu
+
+SSH_KEY_DIR="/data/config/.ssh"
+
+init_ssh_hostkeys() {
+    echo "Initializing SSH host keys"
+
+    if [ ! -f "$SSH_KEY_DIR/dropbear_rsa_host_key" ]; then
+    dropbearkey -t rsa -s 3072 \
+        -f "$SSH_KEY_DIR/dropbear_rsa_host_key"
+    fi
+
+    chmod 700 "$SSH_KEY_DIR"
+    chmod 600 "$SSH_KEY_DIR/dropbear_rsa_host_key"
+}
+
+case "$1" in
+    start)
+        echo "Initializing persistent data directories"
+
+        if ! mountpoint -q /data; then
+            echo "ERROR: /data is not mounted"
+            exit 1
+        fi
+
+        mkdir -p \
+            /data/home/root \
+            /data/chess-station \
+            /data/logs \
+            /data/.firmwares \
+            "$SSH_KEY_DIR"
+
+        #init_ssh_hostkeys
+        # Quiza mejor modificar DROPBEAR_RSAKEY_DIR="/data/config/.ssh" en /etc/default/dropbear. ya lo estudiare
+
+        #mount --bind "$SSH_KEY_DIR" /etc/dropbear
+        ;;
+
+    stop|restart|reload)
+        ;;
+
+    *)
+        echo "Usage: $0 {start|stop|restart|reload}"
+        exit 1
+        ;;
+esac
+
+exit 0
