@@ -5,6 +5,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=3b83ef96387f14655fc854ddc3c6bd57"
 
 # CRITICAL: Added file://LICENSE to the SRC_URI below
 SRC_URI = "file://rootfs-switch.sh \
+           file://upgradeFw.sh \
            file://flash-nfs-to-sd.sh \
            file://cmdline_sd.txt \
            file://cmdline_nfs.txt \
@@ -21,6 +22,7 @@ do_install() {
     # Install scripts into /usr/bin
     install -d ${D}${bindir}
     install -m 0755 ${WORKDIR}/rootfs-switch.sh ${D}${bindir}/rootfs-switch
+    install -m 0755 ${WORKDIR}/upgradeFw.sh ${D}${bindir}/upgradeFw.sh
     install -m 0755 ${WORKDIR}/flash-nfs-to-sd.sh ${D}${bindir}/flash-nfs-to-sd
 
     # Install cmdline files into /boot
