@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Garage OS Admin</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <h1>Garage OS</h1>
+        <span>ADMINISTRATION</span>
+    </div>
+    <span id="connection" class="status">Connecting...</span>
+</header>
+
+<main>
+    <section class="card">
+        <h2>System information</h2>
+
+        <div class="info-row">
+            <span>Installed version</span>
+            <strong id="current-version">-</strong>
+        </div>
+
+        <div class="info-row">
+            <span>Active slot</span>
+            <strong id="active-slot">-</strong>
+        </div>
+
+        <div class="info-row">
+            <span>Hardware</span>
+            <strong id="machine">-</strong>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Firmware update</h2>
+
+        <div class="upload-area">
+            <input
+                type="file"
+                id="firmware-file"
+                accept=".tar.gz"
+            >
+
+            <button id="upload-button">
+                Upload firmware
+            </button>
+        </div>
+
+        <div id="upload-progress" class="progress hidden">
+            <div id="progress-bar"></div>
+        </div>
+
+        <p id="upload-message" class="message"></p>
+
+        <div id="firmware-info" class="firmware-info hidden">
+            <div class="info-row">
+                <span>Available version</span>
+                <strong id="available-version">-</strong>
+            </div>
+
+            <button id="upgrade-button" class="primary">
+                Install firmware
+            </button>
+        </div>
+
+        <div id="upgrade-status" class="message"></div>
+    </section>
+</main>
+
+<footer>
+    Garage OS Admin
+</footer>
+
+<script src="/app.js"></script>
+
+</body>
+</html>

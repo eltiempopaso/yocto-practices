@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 # Install a Chess Station rootfs update into the inactive A/B slot.
 # Uses BusyBox tar.
@@ -200,4 +199,5 @@ log "Activating slot $TARGET_SLOT..."
 "$ROOTFS_SWITCH" sd "$TARGET_SLOT" || die "Cannot activate new rootfs slot"
 
 echo
-log "Firmware $VERSION installed. Reboot to apply the update."
+log "Firmware $VERSION installed. Rebooting to apply the update."
+reboot

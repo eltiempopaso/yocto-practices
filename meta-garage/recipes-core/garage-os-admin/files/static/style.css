@@ -1,0 +1,169 @@
+:root {
+    font-family: system-ui, sans-serif;
+    color: #252525;
+    background: #f3f4f6;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+}
+
+header {
+    background: #202b38;
+    color: white;
+    padding: 20px max(calc((100% - 800px) / 2), 20px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.brand h1 {
+    margin: 0;
+    font-size: 23px;
+}
+
+.brand span {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: #aebdca;
+}
+
+.status {
+    font-size: 13px;
+}
+
+.online {
+    color: #75dfa1;
+}
+
+.offline {
+    color: #ff8585;
+}
+
+main {
+    max-width: 800px;
+    margin: 35px auto;
+    padding: 0 18px;
+}
+
+.card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px #0000000c;
+}
+
+h2 {
+    font-size: 18px;
+    margin: 0 0 22px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid #eee;
+    gap: 12px;
+}
+
+.info-row:last-child {
+    border-bottom: 0;
+}
+
+.info-row span {
+    color: #777;
+}
+
+.upload-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+}
+
+input[type="file"] {
+    flex: 1;
+    min-width: 200px;
+}
+
+button {
+    border: 0;
+    border-radius: 7px;
+    padding: 12px 20px;
+    cursor: pointer;
+    background: #e5e7eb;
+    color: #222;
+    font-size: 14px;
+}
+
+button.primary {
+    background: #2463a5;
+    color: white;
+    width: 100%;
+    margin-top: 20px;
+}
+
+button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.progress {
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 20px;
+}
+
+#progress-bar {
+    height: 100%;
+    width: 0;
+    background: #268b58;
+    transition: width 0.2s;
+}
+
+.message {
+    font-size: 13px;
+    color: #555;
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+}
+
+.firmware-info {
+    margin-top: 25px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+}
+
+.hidden {
+    display: none;
+}
+
+footer {
+    text-align: center;
+    color: #999;
+    font-size: 12px;
+    padding: 25px;
+}
+
+@media (max-width: 500px) {
+    header {
+        padding: 18px;
+    }
+
+    .card {
+        padding: 18px;
+    }
+
+    .upload-area {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
