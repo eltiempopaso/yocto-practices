@@ -1,0 +1,2 @@
+DROPBEAR_EXTRA_ARGS=" -B"
+DROPBEAR_RSAKEY_DIR="/data/config/.ssh"

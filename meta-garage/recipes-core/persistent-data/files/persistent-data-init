@@ -45,6 +45,12 @@ case "$1" in
         # Quiza mejor modificar DROPBEAR_RSAKEY_DIR="/data/config/.ssh" en /etc/default/dropbear. ya lo estudiare
 
         #mount --bind "$SSH_KEY_DIR" /etc/dropbear
+
+        if [ ! -s $SSH_KEY_DIR/dropbear_rsa_host_key ]; then
+            dropbearkey -t rsa -f $SSH_KEY_DIR/dropbear_rsa_host_key
+        fi
+
+        chmod 0600 $SSH_KEY_DIR/dropbear_rsa_host_key
         ;;
 
     stop|restart|reload)
