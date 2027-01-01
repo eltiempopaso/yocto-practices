@@ -1,13 +1,12 @@
-
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_DIR="$(cd "$SCRIPT_DIR" && pwd)"
+PROJECT_DIR="$SCRIPT_DIR"
 
 BUILD_DIR="$PROJECT_DIR/build-rpi3"
 MACHINE="raspberrypi3-64"
@@ -17,48 +16,61 @@ PRODUCT="chess-station"
 DEPLOY_DIR="$BUILD_DIR/tmp/deploy/images/$MACHINE"
 OUTPUT_DIR="$PROJECT_DIR/deploy/updates"
 
-ROOTFS="$DEPLOY_DIR/${IMAGE_NAME}-${MACHINE}.rootfs.ext3"
+ROOTFS="$DEPLOY_DIR/${IMAGE_NAME}-${MACHINE}.rootfs.tar.bz2"
+
+VERSION_FILE="$PROJECT_DIR/conf/os-version"
 
 # --------------------------------------------------
-# Version argument
+# Helpers
 # --------------------------------------------------
 
-if [[ $# -ne 1 ]]; then
-    echo "Usage: $0 <version>"
-    echo "Example: $0 0.2.0"
+error() {
+    echo "ERROR: $*" >&2
     exit 1
-fi
+}
 
-VERSION="$1"
+# --------------------------------------------------
+# Version
+# --------------------------------------------------
+
+[[ -f "$VERSION_FILE" ]] || error "Version file not found: $VERSION_FILE"
+
+VERSION=$(tr -d '[:space:]' < "$VERSION_FILE")
 
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    echo "ERROR: Invalid version. Expected format: X.Y.Z"
-    exit 1
+    error "Invalid version in $VERSION_FILE. Expected X.Y.Z"
 fi
 
 # --------------------------------------------------
 # Dependencies
 # --------------------------------------------------
 
-for cmd in gzip tar sha256sum stat mktemp; do
-    command -v "$cmd" >/dev/null || {
-        echo "ERROR: Missing dependency: $cmd"
-        exit 1
-    }
+for cmd in gzip bzip2 tar sha256sum stat mktemp; do
+    command -v "$cmd" >/dev/null 2>&1 ||
+        error "Missing dependency: $cmd"
 done
 
 # --------------------------------------------------
 # Locate rootfs
 # --------------------------------------------------
 
-if [[ ! -f "$ROOTFS" ]]; then
-    echo "ERROR: Rootfs image not found:"
-    echo "  $ROOTFS"
-    exit 1
-fi
+[[ -f "$ROOTFS" ]] ||
+    error "Rootfs archive not found: $ROOTFS"
 
 echo "Firmware source: $ROOTFS"
 echo "Firmware version: $VERSION"
+
+# --------------------------------------------------
+# Validate Yocto archive
+# --------------------------------------------------
+
+echo "Checking rootfs archive..."
+
+bzip2 -t "$ROOTFS" ||
+    error "Invalid rootfs bzip2 archive"
+
+tar -tjf "$ROOTFS" >/dev/null ||
+    error "Invalid rootfs tar archive"
 
 # --------------------------------------------------
 # Prepare package
@@ -71,23 +83,28 @@ PACKAGE_TMP=""
 
 cleanup() {
     rm -rf "$TMP_DIR"
-    [[ -z "$PACKAGE_TMP" ]] || rm -f "$PACKAGE_TMP"
+
+    if [[ -n "$PACKAGE_TMP" ]]; then
+        rm -f "$PACKAGE_TMP"
+    fi
 }
+
 trap cleanup EXIT
 
-PACKAGE_DIR="$TMP_DIR/$PRODUCT-update-$VERSION"
+PACKAGE_NAME="$PRODUCT-update-$VERSION"
+PACKAGE_DIR="$TMP_DIR/$PACKAGE_NAME"
+
 mkdir -p "$PACKAGE_DIR"
 
 # --------------------------------------------------
-# Compress rootfs
+# Copy rootfs archive
 # --------------------------------------------------
 
-echo "Compressing rootfs..."
+echo "Copying rootfs archive..."
 
-gzip -9 -n -c "$ROOTFS" > "$PACKAGE_DIR/rootfs.ext4.gz"
+cp "$ROOTFS" "$PACKAGE_DIR/rootfs.tar.bz2"
 
-RAW_SIZE=$(stat -c '%s' "$ROOTFS")
-COMPRESSED_SIZE=$(stat -c '%s' "$PACKAGE_DIR/rootfs.ext4.gz")
+ROOTFS_SIZE=$(stat -c '%s' "$PACKAGE_DIR/rootfs.tar.bz2")
 
 # --------------------------------------------------
 # Generate manifest
@@ -99,10 +116,10 @@ cat > "$PACKAGE_DIR/manifest.json" <<EOF
   "version": "$VERSION",
   "machine": "$MACHINE",
   "type": "rootfs",
-  "format": "ext4",
-  "filename": "rootfs.ext4.gz",
-  "raw_size": $RAW_SIZE,
-  "compressed_size": $COMPRESSED_SIZE
+  "format": "tar.bz2",
+  "filesystem": "ext4",
+  "filename": "rootfs.tar.bz2",
+  "compressed_size": $ROOTFS_SIZE
 }
 EOF
 
@@ -110,25 +127,30 @@ EOF
 # Generate checksum
 # --------------------------------------------------
 
+echo "Generating SHA256..."
+
 cd "$PACKAGE_DIR"
-sha256sum rootfs.ext4.gz > sha256sums
+
+sha256sum rootfs.tar.bz2 > sha256sums
 
 # --------------------------------------------------
-# Create final archive
+# Create final package
 # --------------------------------------------------
 
-PACKAGE="$OUTPUT_DIR/$PRODUCT-update-$VERSION.tar.gz"
+PACKAGE="$OUTPUT_DIR/$PACKAGE_NAME.tar.gz"
 
 echo "Creating update package..."
 
 PACKAGE_TMP=$(mktemp "$OUTPUT_DIR/.update.XXXXXX")
 
-tar --sort=name \
+tar \
+    --sort=name \
     --mtime='@0' \
     --owner=0 \
     --group=0 \
     --numeric-owner \
-    -cf - -C "$TMP_DIR" "$PRODUCT-update-$VERSION" \
+    -cf - \
+    -C "$TMP_DIR" "$PACKAGE_NAME" \
     | gzip -n > "$PACKAGE_TMP"
 
 mv -f "$PACKAGE_TMP" "$PACKAGE"
@@ -138,12 +160,16 @@ PACKAGE_TMP=""
 # Summary
 # --------------------------------------------------
 
+PACKAGE_SIZE=$(stat -c '%s' "$PACKAGE")
+
 echo
-echo "Firmware package created successfully!"
+echo "=========================================="
+echo " Firmware package created successfully!"
+echo "=========================================="
 echo
-echo "Package: $PACKAGE"
-echo "Version: $VERSION"
-echo "Machine: $MACHINE"
-echo "Raw size:        $RAW_SIZE bytes"
-echo "Compressed size: $COMPRESSED_SIZE bytes"
-echo "Package size:    $(stat -c '%s' "$PACKAGE") bytes"
+echo "Package:          $PACKAGE"
+echo "Version:          $VERSION"
+echo "Machine:          $MACHINE"
+echo "Rootfs size:      $ROOTFS_SIZE bytes"
+echo "Package size:     $PACKAGE_SIZE bytes"
+echo
