@@ -22,6 +22,7 @@ case "$1" in
         fi
         export HOME="/data/chess-station"
         #export HOME="/data/chess-station-home"
+        install -d -o chess -g chess -m 0750 "$HOME"
         RUNDIR="/run/user/chess"
         install -d -o chess -g chess -m 0700 "$RUNDIR" || exit 1
         export XDG_RUNTIME_DIR="$RUNDIR"

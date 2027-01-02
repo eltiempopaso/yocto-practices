@@ -10,10 +10,10 @@ S = "${WORKDIR}/git"
 
 inherit python3native useradd
 
-CHESS_HOME = "${localstatedir}/lib/chess-station"
+CHESS_HOME = "/data/chess-station"
 
 USERADD_PACKAGES = "${PN}"
-USERADD_PARAM:${PN} = "--system --create-home \
+USERADD_PARAM:${PN} = "--system --no-create-home \
     --home-dir ${CHESS_HOME} \
     --user-group \
     --groups video,input \
@@ -46,10 +46,6 @@ cd /opt/chess-station
 exec python3 main.py "$@"
 EOF
     chmod +x ${D}${bindir}/chess-station-app
-}
-
-do_install:append() {
-    install -d -m 0750 -o chess -g chess ${D}${CHESS_HOME}
 }
 
 FILES:${PN} += "\
